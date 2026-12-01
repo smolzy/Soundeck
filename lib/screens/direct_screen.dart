@@ -80,7 +80,7 @@ class _DirectScreenState extends State<DirectScreen>
     } on Exception catch (error) {
       if (!mounted) return;
       setState(() {
-        _errorMessage = error.toString();
+        _errorMessage = _friendlyError(error);
         _isLoading = false;
         _isRefreshing = false;
       });
@@ -135,6 +135,8 @@ class _DirectScreenState extends State<DirectScreen>
       _messageController.clear();
     } on DirectServiceException catch (error) {
       _showMessage(error.message);
+    } on Exception catch (error) {
+      _showMessage(_friendlyError(error));
     } finally {
       if (mounted) setState(() => _isSending = false);
     }
@@ -166,6 +168,8 @@ class _DirectScreenState extends State<DirectScreen>
         _showMessage('Message signalé.');
       } on DirectServiceException catch (error) {
         _showMessage(error.message);
+      } on Exception catch (error) {
+        _showMessage(_friendlyError(error));
       }
     } else if (action == 'hide') {
       await _preferences.hideUser(message.userId);
@@ -234,6 +238,19 @@ class _DirectScreenState extends State<DirectScreen>
                 padding: const EdgeInsets.fromLTRB(20, 12, 20, 120),
                 children: [
                   if (_isRefreshing) const ThinProgressBar(value: null),
+                  if (_errorMessage != null)
+                    Semantics(
+                      liveRegion: true,
+                      child: Padding(
+                        padding: const EdgeInsets.only(bottom: 12),
+                        child: Text(
+                          _errorMessage!,
+                          style: const TextStyle(
+                            color: SoundDexColors.accessibleSecondaryText,
+                          ),
+                        ),
+                      ),
+                    ),
                   _buildDiscoveries(context),
                   const SizedBox(height: 24),
                   _buildChat(context),
@@ -257,7 +274,7 @@ class _DirectScreenState extends State<DirectScreen>
         ),
         const SizedBox(height: 8),
         if (visible.isEmpty)
-          const Text('Aucune découverte récente.')
+          const Text('Aucune découverte récente. Reviens plus tard.')
         else
           ...visible.map(
             (item) => _FadeIn(
@@ -282,7 +299,10 @@ class _DirectScreenState extends State<DirectScreen>
                     ),
                     Text(
                       _relativeTime(item.discoveredAt),
-                      style: SoundDexTypography.mono.copyWith(fontSize: 11),
+                      style: SoundDexTypography.mono.copyWith(
+                        fontSize: 11,
+                        color: SoundDexColors.accessibleSecondaryText,
+                      ),
                     ),
                   ],
                 ),
@@ -304,27 +324,37 @@ class _DirectScreenState extends State<DirectScreen>
         const SizedBox(height: 8),
         Text('Discussion', style: Theme.of(context).textTheme.titleLarge),
         const SizedBox(height: 8),
+        if (visible.isEmpty)
+          const Padding(
+            padding: EdgeInsets.only(bottom: 12),
+            child: Text('Aucun message pour le moment. Lance la discussion.'),
+          ),
         ...visible.map(
-          (message) => GestureDetector(
-            onLongPress: () => _moderate(message),
-            child: Align(
-              alignment: message.userId == AuthService().currentSession?.user.id
-                  ? Alignment.centerRight
-                  : Alignment.centerLeft,
-              child: Container(
-                constraints: const BoxConstraints(maxWidth: 300),
-                margin: const EdgeInsets.only(bottom: 8),
-                padding: const EdgeInsets.all(10),
-                color: message.userId == AuthService().currentSession?.user.id
-                    ? SoundDexColors.ink
-                    : SoundDexColors.fiche,
-                child: Text(
-                  '${message.username}\n${_filterWords(message.content)}',
-                  style: TextStyle(
-                    color:
-                        message.userId == AuthService().currentSession?.user.id
-                        ? SoundDexColors.fiche
-                        : SoundDexColors.ink,
+          (message) => Semantics(
+            hint: 'Maintiens appuyé pour signaler ou masquer cet utilisateur.',
+            child: InkWell(
+              onLongPress: () => _moderate(message),
+              child: Align(
+                alignment:
+                    message.userId == AuthService().currentSession?.user.id
+                    ? Alignment.centerRight
+                    : Alignment.centerLeft,
+                child: Container(
+                  constraints: const BoxConstraints(maxWidth: 300),
+                  margin: const EdgeInsets.only(bottom: 8),
+                  padding: const EdgeInsets.all(10),
+                  color: message.userId == AuthService().currentSession?.user.id
+                      ? SoundDexColors.ink
+                      : SoundDexColors.fiche,
+                  child: Text(
+                    '${message.username}\n${_filterWords(message.content)}',
+                    style: TextStyle(
+                      color:
+                          message.userId ==
+                              AuthService().currentSession?.user.id
+                          ? SoundDexColors.fiche
+                          : SoundDexColors.ink,
+                    ),
                   ),
                 ),
               ),
@@ -341,7 +371,10 @@ class _DirectScreenState extends State<DirectScreen>
             counterText: '${_messageController.text.length}/280',
             suffixIcon: IconButton(
               onPressed: _isSending ? null : _sendMessage,
-              icon: const SoundIcon(name: 'envoyer', size: 22),
+              tooltip: 'Envoyer le message',
+              icon: const ExcludeSemantics(
+                child: SoundIcon(name: 'envoyer', size: 22),
+              ),
             ),
           ),
           onChanged: (_) => setState(() {}),
@@ -360,6 +393,23 @@ class _DirectScreenState extends State<DirectScreen>
       );
     }
     return result;
+  }
+
+  String _friendlyError(Object error) {
+    final message = error.toString().toLowerCase();
+    if (message.contains('socket') ||
+        message.contains('network') ||
+        message.contains('failed to fetch') ||
+        message.contains('timeout') ||
+        message.contains('connection')) {
+      return 'Connexion impossible. Vérifie ton réseau puis réessaie.';
+    }
+    if (message.contains('503') ||
+        message.contains('unavailable') ||
+        message.contains('paused')) {
+      return 'Le service est temporairement indisponible. Réessaie plus tard.';
+    }
+    return 'Le direct n’a pas pu être chargé. Réessaie dans un instant.';
   }
 
   String _relativeTime(DateTime date) {

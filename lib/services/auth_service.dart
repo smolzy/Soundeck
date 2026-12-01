@@ -90,6 +90,28 @@ class AuthService {
     }
   }
 
+  Future<void> deleteAccount() async {
+    try {
+      await _client.rpc('delete_current_user');
+      await _client.auth.signOut(scope: SignOutScope.local);
+    } on AuthServiceException {
+      rethrow;
+    } on PostgrestException catch (error) {
+      throw AuthServiceException(
+        error.message.contains('delete_current_user')
+            ? 'La suppression sécurisée n’est pas encore configurée côté '
+                  'Supabase. Applique la migration fournie.'
+            : 'Impossible de supprimer le compte : ${error.message}',
+      );
+    } on AuthException catch (error) {
+      throw AuthServiceException(_translateError(error));
+    } on SocketException {
+      throw const AuthServiceException(
+        'Connexion internet impossible. Vérifie ton réseau.',
+      );
+    }
+  }
+
   String _translateError(AuthException error) {
     final message = error.message.toLowerCase();
     if (message.contains('invalid api key') ||

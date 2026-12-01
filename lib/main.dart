@@ -18,6 +18,7 @@ class SoundDexApp extends StatelessWidget {
     return MaterialApp(
       title: 'SoundDex',
       theme: sounddexTheme,
+      debugShowCheckedModeBanner: false,
       home: const LoadingScreen(),
     );
   }

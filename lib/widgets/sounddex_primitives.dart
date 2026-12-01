@@ -37,7 +37,7 @@ class LockedCard extends StatelessWidget {
     ),
     padding: const EdgeInsets.all(12),
     child: DefaultTextStyle.merge(
-      style: const TextStyle(color: SoundDexColors.locked),
+      style: const TextStyle(color: SoundDexColors.accessibleSecondaryText),
       child: child,
     ),
   );
@@ -80,6 +80,7 @@ class GhostButton extends StatelessWidget {
     style: OutlinedButton.styleFrom(
       foregroundColor: SoundDexColors.ink,
       side: const BorderSide(color: SoundDexColors.ink),
+      minimumSize: const Size(0, 48),
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.all(SoundDexShapes.radius),
       ),
@@ -93,15 +94,27 @@ class ThinProgressBar extends StatelessWidget {
   final double? value;
 
   @override
-  Widget build(BuildContext context) => ClipRRect(
-    borderRadius: BorderRadius.zero,
-    child: LinearProgressIndicator(
-      value: value?.clamp(0, 1),
-      minHeight: 3,
-      backgroundColor: SoundDexColors.line,
-      color: SoundDexColors.terracotta,
-    ),
-  );
+  Widget build(BuildContext context) {
+    final currentValue = value;
+    final normalizedValue = currentValue?.clamp(0.0, 1.0).toDouble();
+    return Semantics(
+      label: 'Progression',
+      value: normalizedValue == null
+          ? 'En cours'
+          : '${(normalizedValue * 100).round()} %',
+      child: ExcludeSemantics(
+        child: ClipRRect(
+          borderRadius: BorderRadius.zero,
+          child: LinearProgressIndicator(
+            value: normalizedValue,
+            minHeight: 3,
+            backgroundColor: SoundDexColors.line,
+            color: SoundDexColors.terracotta,
+          ),
+        ),
+      ),
+    );
+  }
 }
 
 class StampLabel extends StatelessWidget {
@@ -119,7 +132,7 @@ class StampLabel extends StatelessWidget {
       child: Text(
         label,
         style: SoundDexTypography.mono.copyWith(
-          color: SoundDexColors.terracotta,
+          color: SoundDexColors.accessibleTerracotta,
           fontSize: 11,
           fontWeight: FontWeight.bold,
         ),

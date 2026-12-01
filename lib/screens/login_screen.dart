@@ -79,7 +79,7 @@ class _LoginScreenState extends State<LoginScreen> {
                 const Text(
                   'Classement, direct et chat avec les autres explorateurs.',
                   style: TextStyle(
-                    color: SoundDexColors.warmGray,
+                    color: SoundDexColors.accessibleSecondaryText,
                     fontStyle: FontStyle.italic,
                   ),
                 ),
@@ -142,7 +142,9 @@ class _LoginScreenState extends State<LoginScreen> {
                 const Text(
                   'Tes enregistrements restent sur ton téléphone.',
                   textAlign: TextAlign.center,
-                  style: TextStyle(color: SoundDexColors.warmGray),
+                  style: TextStyle(
+                    color: SoundDexColors.accessibleSecondaryText,
+                  ),
                 ),
               ],
             ),

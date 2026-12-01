@@ -108,7 +108,7 @@ class _LoadingScreenState extends State<LoadingScreen> {
             const Text(
               'Le carnet des sons du monde',
               style: TextStyle(
-                color: SoundDexColors.warmGray,
+                color: SoundDexColors.accessibleSecondaryText,
                 fontStyle: FontStyle.italic,
               ),
             ),

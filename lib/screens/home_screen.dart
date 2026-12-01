@@ -13,7 +13,6 @@ import '../theme/sounddex_colors.dart';
 import '../widgets/discovery_reveal_dialog.dart';
 import '../widgets/sound_icon.dart';
 import '../widgets/sounddex_primitives.dart';
-import 'collection_screen.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -291,19 +290,6 @@ class _HomeScreenState extends State<HomeScreen> {
     return Scaffold(
       appBar: AppBar(
         title: Text(_predictions == null ? 'Écouter' : 'Qu’as-tu entendu ?'),
-        actions: [
-          IconButton(
-            onPressed: () {
-              Navigator.of(context).push(
-                MaterialPageRoute<void>(
-                  builder: (_) => const CollectionScreen(),
-                ),
-              );
-            },
-            tooltip: 'Ouvrir le Pokédex',
-            icon: const Icon(Icons.collections_bookmark),
-          ),
-        ],
       ),
       body: _predictions == null
           ? _buildListeningView(context)
@@ -343,15 +329,20 @@ class _HomeScreenState extends State<HomeScreen> {
                     ),
                   IconButton(
                     onPressed: _isBusy ? null : _toggleRecording,
+                    tooltip: _isRecording
+                        ? 'Arrêter l’enregistrement'
+                        : 'Commencer l’enregistrement',
                     style: IconButton.styleFrom(
                       backgroundColor: SoundDexColors.terracotta,
                       foregroundColor: SoundDexColors.fiche,
                       fixedSize: const Size(96, 96),
                     ),
-                    icon: SoundIcon(
-                      name: _isRecording ? 'inconnu' : 'micro',
-                      size: 42,
-                      color: SoundDexColors.fiche,
+                    icon: ExcludeSemantics(
+                      child: SoundIcon(
+                        name: _isRecording ? 'inconnu' : 'micro',
+                        size: 42,
+                        color: SoundDexColors.fiche,
+                      ),
                     ),
                   ),
                 ],
@@ -380,17 +371,20 @@ class _HomeScreenState extends State<HomeScreen> {
               '${_formatDuration(_elapsed)} / 00:05',
               style: const TextStyle(
                 fontFamily: 'IBMPlexMono',
-                color: SoundDexColors.warmGray,
+                color: SoundDexColors.accessibleSecondaryText,
               ),
             ),
             const SizedBox(height: 20),
             ThinProgressBar(value: progress),
             if (_errorMessage != null) ...[
               const SizedBox(height: 20),
-              Text(
-                _errorMessage!,
-                textAlign: TextAlign.center,
-                style: TextStyle(color: Theme.of(context).colorScheme.error),
+              Semantics(
+                liveRegion: true,
+                child: Text(
+                  _errorMessage!,
+                  textAlign: TextAlign.center,
+                  style: TextStyle(color: Theme.of(context).colorScheme.error),
+                ),
               ),
             ],
           ],
@@ -416,38 +410,55 @@ class _HomeScreenState extends State<HomeScreen> {
           final selected = index == _selectedPredictionIndex;
           return Padding(
             padding: const EdgeInsets.only(bottom: 12),
-            child: GestureDetector(
+            child: Semantics(
+              button: true,
+              selected: selected,
+              label:
+                  '${prediction.label}, ${(prediction.confidence * 100).toStringAsFixed(0)} pour cent'
+                  '${selected ? ', sélectionné' : ''}',
               onTap: _isBusy
                   ? null
                   : () => setState(() {
                       _selectedPredictionIndex = index;
                       _collectionStatus = null;
                     }),
-              child: SpecimenCard(
-                isRare: selected,
-                child: Row(
-                  children: [
-                    SoundIcon(name: prediction.label, size: 30),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            prediction.label,
-                            style: Theme.of(context).textTheme.titleMedium,
+              child: ExcludeSemantics(
+                child: InkWell(
+                  onTap: _isBusy
+                      ? null
+                      : () => setState(() {
+                          _selectedPredictionIndex = index;
+                          _collectionStatus = null;
+                        }),
+                  child: SpecimenCard(
+                    isRare: selected,
+                    child: Row(
+                      children: [
+                        ExcludeSemantics(
+                          child: SoundIcon(name: prediction.label, size: 30),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                prediction.label,
+                                style: Theme.of(context).textTheme.titleMedium,
+                              ),
+                              const SizedBox(height: 8),
+                              ThinProgressBar(value: prediction.confidence),
+                            ],
                           ),
-                          const SizedBox(height: 8),
-                          ThinProgressBar(value: prediction.confidence),
-                        ],
-                      ),
+                        ),
+                        const SizedBox(width: 12),
+                        Text(
+                          '${(prediction.confidence * 100).toStringAsFixed(0)} %',
+                          style: const TextStyle(fontFamily: 'IBMPlexMono'),
+                        ),
+                      ],
                     ),
-                    const SizedBox(width: 12),
-                    Text(
-                      '${(prediction.confidence * 100).toStringAsFixed(0)} %',
-                      style: const TextStyle(fontFamily: 'IBMPlexMono'),
-                    ),
-                  ],
+                  ),
                 ),
               ),
             ),

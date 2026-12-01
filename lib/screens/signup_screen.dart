@@ -111,7 +111,7 @@ class _SignupScreenState extends State<SignupScreen> {
               const Text(
                 'Tes enregistrements restent sur ton téléphone.',
                 textAlign: TextAlign.center,
-                style: TextStyle(color: SoundDexColors.warmGray),
+                style: TextStyle(color: SoundDexColors.accessibleSecondaryText),
               ),
             ],
           ),

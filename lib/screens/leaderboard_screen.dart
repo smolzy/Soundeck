@@ -72,7 +72,7 @@ class _LeaderboardScreenState extends State<LeaderboardScreen>
       bottom: TabBar(
         controller: _tabController,
         labelColor: SoundDexColors.terracotta,
-        unselectedLabelColor: SoundDexColors.warmGray,
+        unselectedLabelColor: SoundDexColors.accessibleSecondaryText,
         indicatorColor: SoundDexColors.terracotta,
         tabs: const [
           Tab(text: 'Cette semaine'),
@@ -95,7 +95,10 @@ class _LeaderboardScreenState extends State<LeaderboardScreen>
       future: future,
       builder: (context, snapshot) {
         if (snapshot.hasError) {
-          return _ErrorState(onRetry: _load);
+          return _ErrorState(
+            message: _friendlyError(snapshot.error!),
+            onRetry: _load,
+          );
         }
         if (!snapshot.hasData) {
           return const Column(
@@ -116,6 +119,23 @@ class _LeaderboardScreenState extends State<LeaderboardScreen>
         );
       },
     );
+  }
+
+  String _friendlyError(Object error) {
+    final message = error.toString().toLowerCase();
+    if (message.contains('socket') ||
+        message.contains('network') ||
+        message.contains('failed to fetch') ||
+        message.contains('timeout') ||
+        message.contains('connection')) {
+      return 'Connexion impossible. Vérifie ton réseau puis réessaie.';
+    }
+    if (message.contains('503') ||
+        message.contains('unavailable') ||
+        message.contains('paused')) {
+      return 'Le classement est temporairement indisponible. Réessaie plus tard.';
+    }
+    return 'Le classement n’a pas pu être chargé. Réessaie dans un instant.';
   }
 }
 
@@ -141,6 +161,25 @@ class _LeaderboardList extends StatelessWidget {
       ...data.entries,
       if (!currentIsInTop && data.currentUser != null) data.currentUser!,
     ];
+
+    if (entries.isEmpty) {
+      return RefreshIndicator(
+        onRefresh: onRefresh,
+        color: Colors.transparent,
+        backgroundColor: Colors.transparent,
+        child: ListView(
+          physics: const AlwaysScrollableScrollPhysics(),
+          padding: const EdgeInsets.all(24),
+          children: const [
+            SizedBox(height: 80),
+            Text(
+              'Aucun explorateur classé pour le moment.',
+              textAlign: TextAlign.center,
+            ),
+          ],
+        ),
+      );
+    }
 
     return Stack(
       children: [
@@ -215,7 +254,7 @@ class _LeaderboardRow extends StatelessWidget {
                       fontSize: 20,
                     )
                   : const TextStyle(
-                      color: SoundDexColors.warmGray,
+                      color: SoundDexColors.accessibleSecondaryText,
                       fontFamily: 'IBMPlexMono',
                     ),
             ),
@@ -245,8 +284,9 @@ class _LeaderboardRow extends StatelessWidget {
 }
 
 class _ErrorState extends StatelessWidget {
-  const _ErrorState({required this.onRetry});
+  const _ErrorState({required this.message, required this.onRetry});
 
+  final String message;
   final VoidCallback onRetry;
 
   @override
@@ -256,10 +296,7 @@ class _ErrorState extends StatelessWidget {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          const Text(
-            'Impossible de charger le classement.',
-            textAlign: TextAlign.center,
-          ),
+          Text(message, textAlign: TextAlign.center),
           const SizedBox(height: 16),
           GhostButton(label: 'Réessayer', onPressed: onRetry),
         ],

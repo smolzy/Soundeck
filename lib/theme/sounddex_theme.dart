@@ -10,7 +10,7 @@ ThemeData get sounddexTheme {
         seedColor: SoundDexColors.terracotta,
         brightness: Brightness.light,
       ).copyWith(
-        primary: SoundDexColors.terracotta,
+        primary: SoundDexColors.accessibleTerracotta,
         onPrimary: SoundDexColors.fiche,
         surface: SoundDexColors.fiche,
         onSurface: SoundDexColors.ink,

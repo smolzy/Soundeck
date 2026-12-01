@@ -11,7 +11,7 @@ import 'collection_screen.dart';
 import 'direct_screen.dart';
 import 'home_screen.dart';
 import 'leaderboard_screen.dart';
-import 'placeholder_screen.dart';
+import 'profile_screen.dart';
 
 class AppShell extends StatefulWidget {
   const AppShell({super.key});
@@ -32,7 +32,7 @@ class _AppShellState extends State<AppShell> {
     const LeaderboardScreen(),
     const HomeScreen(),
     const DirectScreen(),
-    const PlaceholderScreen(title: 'Profil'),
+    const ProfileScreen(),
   ];
 
   @override
@@ -104,27 +104,32 @@ class _AppShellState extends State<AppShell> {
           children: [
             _NavigationIcon(
               name: 'carnet',
+              label: 'Collection',
               selected: _selectedIndex == 0,
               onPressed: () => _select(0),
             ),
             _NavigationIcon(
               name: 'podium',
+              label: 'Classement',
               selected: _selectedIndex == 1,
               onPressed: () => _select(1),
             ),
             _NavigationIcon(
               name: 'micro',
+              label: 'Écouter',
               selected: _selectedIndex == 2,
               isMain: true,
               onPressed: () => _select(2),
             ),
             _NavigationIcon(
               name: 'direct',
+              label: 'Direct',
               selected: _selectedIndex == 3,
               onPressed: () => _select(3),
             ),
             _NavigationIcon(
               name: 'profil',
+              label: 'Profil',
               selected: _selectedIndex == 4,
               onPressed: () => _select(4),
             ),
@@ -147,12 +152,14 @@ class _AppShellState extends State<AppShell> {
 class _NavigationIcon extends StatelessWidget {
   const _NavigationIcon({
     required this.name,
+    required this.label,
     required this.selected,
     required this.onPressed,
     this.isMain = false,
   });
 
   final String name;
+  final String label;
   final bool selected;
   final bool isMain;
   final VoidCallback onPressed;
@@ -161,15 +168,13 @@ class _NavigationIcon extends StatelessWidget {
   Widget build(BuildContext context) {
     final color = selected
         ? SoundDexColors.terracotta
-        : SoundDexColors.warmGray;
+        : SoundDexColors.accessibleSecondaryText;
     final icon = SoundIcon(name: name, size: 22, color: color);
     return IconButton(
       onPressed: onPressed,
       padding: EdgeInsets.zero,
-      constraints: BoxConstraints.tightFor(
-        width: isMain ? 48 : 32,
-        height: isMain ? 48 : 32,
-      ),
+      constraints: BoxConstraints.tightFor(width: 48, height: 48),
+      tooltip: label,
       style: isMain
           ? IconButton.styleFrom(
               backgroundColor: selected
@@ -178,9 +183,11 @@ class _NavigationIcon extends StatelessWidget {
               shape: const CircleBorder(),
             )
           : null,
-      icon: isMain
-          ? SoundIcon(name: name, size: 24, color: SoundDexColors.fiche)
-          : icon,
+      icon: ExcludeSemantics(
+        child: isMain
+            ? SoundIcon(name: name, size: 24, color: SoundDexColors.fiche)
+            : icon,
+      ),
     );
   }
 }

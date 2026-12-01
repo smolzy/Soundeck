@@ -69,14 +69,32 @@ class _CollectionScreenState extends State<CollectionScreen> {
       builder: (context, snapshot) {
         if (snapshot.hasError) {
           return Center(
-            child: Text(
-              'Impossible de charger la collection : ${snapshot.error}',
-              textAlign: TextAlign.center,
+            child: Padding(
+              padding: const EdgeInsets.all(24),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const Text(
+                    'Impossible de charger le carnet. Vérifie le stockage local '
+                    'puis réessaie.',
+                    textAlign: TextAlign.center,
+                  ),
+                  const SizedBox(height: 16),
+                  GhostButton(
+                    label: 'Réessayer',
+                    onPressed: () =>
+                        setState(() => _collectionFuture = _loadCollection()),
+                  ),
+                ],
+              ),
             ),
           );
         }
         if (!snapshot.hasData) {
-          return const Center(child: CircularProgressIndicator());
+          return const Padding(
+            padding: EdgeInsets.all(24),
+            child: ThinProgressBar(value: null),
+          );
         }
         return _buildCollection(context, snapshot.data!);
       },
@@ -84,6 +102,7 @@ class _CollectionScreenState extends State<CollectionScreen> {
   );
 
   Widget _buildCollection(BuildContext context, _CollectionData data) {
+    final textScale = MediaQuery.textScalerOf(context).scale(1);
     final discoveredByName = {
       for (final sound in data.discoveredSounds) sound.name: sound,
     };
@@ -129,21 +148,34 @@ class _CollectionScreenState extends State<CollectionScreen> {
                 final selected = filter == _selectedFilter;
                 return Padding(
                   padding: const EdgeInsets.only(right: 18),
-                  child: GestureDetector(
-                    onTap: () => setState(() => _selectedFilter = filter),
-                    child: Text(
-                      filter,
-                      style: TextStyle(
-                        color: selected
-                            ? SoundDexColors.terracotta
-                            : SoundDexColors.warmGray,
-                        fontWeight: selected
-                            ? FontWeight.bold
-                            : FontWeight.normal,
-                        decoration: selected
-                            ? TextDecoration.underline
-                            : TextDecoration.none,
-                        decorationColor: SoundDexColors.terracotta,
+                  child: Semantics(
+                    button: true,
+                    selected: selected,
+                    label: 'Filtre $filter',
+                    child: InkWell(
+                      onTap: () => setState(() => _selectedFilter = filter),
+                      child: ConstrainedBox(
+                        constraints: const BoxConstraints(
+                          minWidth: 44,
+                          minHeight: 44,
+                        ),
+                        child: Center(
+                          child: Text(
+                            filter,
+                            style: TextStyle(
+                              color: selected
+                                  ? SoundDexColors.accessibleTerracotta
+                                  : SoundDexColors.accessibleSecondaryText,
+                              fontWeight: selected
+                                  ? FontWeight.bold
+                                  : FontWeight.normal,
+                              decoration: selected
+                                  ? TextDecoration.underline
+                                  : TextDecoration.none,
+                              decorationColor: SoundDexColors.terracotta,
+                            ),
+                          ),
+                        ),
                       ),
                     ),
                   ),
@@ -152,14 +184,21 @@ class _CollectionScreenState extends State<CollectionScreen> {
             ),
           ),
         ),
+        if (discoveredByName.isEmpty && _selectedFilter == 'Tous')
+          const Padding(
+            padding: EdgeInsets.fromLTRB(20, 0, 20, 12),
+            child: Text(
+              'Ton carnet est vide. Enregistre un son pour commencer.',
+            ),
+          ),
         Expanded(
           child: GridView.builder(
             padding: const EdgeInsets.fromLTRB(20, 0, 20, 104),
-            gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+            gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
               crossAxisCount: 3,
               crossAxisSpacing: 8,
               mainAxisSpacing: 8,
-              childAspectRatio: 0.82,
+              childAspectRatio: 0.82 / textScale,
             ),
             itemCount: visibleIndexes.length,
             itemBuilder: (context, position) {
@@ -224,9 +263,11 @@ class _SoundCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final isDiscovered = sound != null;
     if (!isDiscovered) {
-      return GestureDetector(
-        onTap: onTap,
-        child: LockedCard(child: _cardContent(context)),
+      return Semantics(
+        label: 'Son non découvert, numéro ${index + 1}',
+        child: ExcludeSemantics(
+          child: LockedCard(child: _cardContent(context)),
+        ),
       );
     }
 
@@ -261,8 +302,22 @@ class _SoundCard extends StatelessWidget {
         ),
       ),
     };
-    return GestureDetector(onTap: onTap, child: card);
+    return Semantics(
+      button: true,
+      label: '$label, numéro ${index + 1}, ${_rarityLabel(rarity)}',
+      onTap: onTap,
+      child: ExcludeSemantics(
+        child: InkWell(onTap: onTap, child: card),
+      ),
+    );
   }
+
+  String _rarityLabel(SoundRarity rarity) => switch (rarity) {
+    SoundRarity.common => 'commun',
+    SoundRarity.uncommon => 'peu commun',
+    SoundRarity.rare => 'rare',
+    SoundRarity.legendary => 'légendaire',
+  };
 
   Widget _cardContent(BuildContext context) => Column(
     mainAxisAlignment: MainAxisAlignment.center,
@@ -281,7 +336,9 @@ class _SoundCard extends StatelessWidget {
         overflow: TextOverflow.ellipsis,
         textAlign: TextAlign.center,
         style: TextStyle(
-          color: sound == null ? SoundDexColors.locked : SoundDexColors.ink,
+          color: sound == null
+              ? SoundDexColors.accessibleSecondaryText
+              : SoundDexColors.ink,
           fontSize: 12,
         ),
       ),
@@ -289,9 +346,9 @@ class _SoundCard extends StatelessWidget {
       Text(
         'N° ${(index + 1).toString().padLeft(3, '0')}',
         style: const TextStyle(
-          color: SoundDexColors.warmGray,
+          color: SoundDexColors.accessibleSecondaryText,
           fontFamily: 'IBMPlexMono',
-          fontSize: 10,
+          fontSize: 11,
         ),
       ),
     ],
