@@ -1,4 +1,4 @@
-# SoundDex 1.0.0
+# SoundDex 1.0.0-rc.1 (préversion)
 
 ## Nouveautés
 
@@ -18,4 +18,5 @@ synchronisent pseudo, découvertes, messages et signalements.
 
 L’APK de cette version de préparation est signé avec la clé debug Flutter. Il
 convient aux essais et à l’installation directe, mais pas à une publication
-Play Store. Les captures Android et le GIF de démonstration restent à fournir.
+Play Store. Les captures Android et le GIF de démonstration sont disponibles
+dans `docs/screenshots/` et `docs/demo.gif`.
