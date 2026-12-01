@@ -1,9 +1,10 @@
-# SoundDex 1.0.0-rc.1 (préversion)
+# SoundDex 1.0.0-rc.2 (préversion)
 
 ## Nouveautés
 
 - Reconnaissance de sons hors ligne avec le modèle YAMNet.
 - Carnet local des découvertes avec fiches et rareté.
+- Correctif d’accès réseau pour connecter Supabase dans la version Android release.
 - Synchronisation optionnelle avec Supabase.
 - Classement, fil de découvertes, chat et profil.
 - Améliorations de contraste, de tailles tactiles et d’accessibilité.
